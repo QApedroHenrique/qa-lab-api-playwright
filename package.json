@@ -1,0 +1,42 @@
+{
+  "name": "qa-lab-api-playwright",
+  "version": "1.0.0",
+  "description": "Testes de API com Playwright + TypeScript na Restful-Booker: contrato (JSON Schema), autenticação, CRUD, filtros, casos negativos, segurança e defeitos documentados.",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:ui": "playwright test --ui",
+    "relatorio": "playwright show-report",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "docs:verificar": "node scripts/verificar-rastreabilidade.mjs"
+  },
+  "author": "Pedro Henrique Barbosa dos Santos",
+  "license": "MIT",
+  "type": "commonjs",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "qa",
+    "testes-de-api",
+    "playwright",
+    "typescript",
+    "json-schema",
+    "contrato",
+    "restful-booker",
+    "github-actions"
+  ],
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.11",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.74.0"
+  }
+}

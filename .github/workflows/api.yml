@@ -1,0 +1,82 @@
+name: Testes de API
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 10 * * *' # todo dia (07:00 em Brasília): a API é de terceiros e pode mudar sem aviso
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  qualidade:
+    name: Lint, tipos e rastreabilidade
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: ESLint (inclui regras do eslint-plugin-playwright)
+        run: npm run lint
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Rastreabilidade (testes x casos x defeitos)
+        run: npm run docs:verificar
+
+  testes:
+    name: Playwright contra a Restful-Booker
+    needs: qualidade
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Sem "playwright install": a suíte é só de API e não abre navegador.
+      - name: Testes
+        run: npx playwright test
+      - name: Resumo da execução
+        if: ${{ !cancelled() }}
+        run: node scripts/resumo-execucao.mjs playwright-report/resultado.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar relatório
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-playwright
+          path: playwright-report
+          retention-days: 30
+      - name: Preparar GitHub Pages
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: playwright-report
+
+  publicar:
+    name: Publicar relatório no GitHub Pages
+    needs: testes
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    # Se o GitHub Pages ainda não estiver ativado, esta etapa falha sem deixar o badge vermelho.
+    continue-on-error: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
